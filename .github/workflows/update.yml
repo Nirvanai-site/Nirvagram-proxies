@@ -1,0 +1,33 @@
+name: Update proxies.json
+
+on:
+  schedule:
+    - cron: "17 * * * *"     # hourly
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-proxies
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Aggregate public MTProto lists
+        run: python3 aggregate.py proxies.json
+      - name: Publish (single squashed commit, keeps the repo small)
+        run: |
+          git config user.name  "Nirvana bot"
+          git config user.email "nirvanai.site@gmail.com"
+          git checkout --orphan publish
+          git add -A
+          git commit -q -m "proxies.json $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -f origin publish:main
